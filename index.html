@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diego Campos — Cloud Architecture</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#000;--panel:#050a06;--line:#0f3d1c;--g:#33ff66;--g2:#1fae47;--dim:#5d8a68;--c:#4ee6ff;--a:#ffc247;--ink:#c9f5d4}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;overflow-x:clip}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 1px,transparent 1px 3px);z-index:9}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 30%,rgba(51,255,102,.07),transparent 70%)}
+a{color:var(--c)}a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--g);outline-offset:3px}
+.wrap{max-width:980px;margin:0 auto;padding:clamp(16px,4vw,48px) max(4vw,14px) 40px}
+.win{border:1px solid var(--line);background:var(--panel);border-radius:8px;box-shadow:0 0 0 1px #000,0 0 40px rgba(51,255,102,.08)}
+.bar{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);color:var(--dim);font-size:13px}
+.bar i{width:11px;height:11px;border-radius:50%;background:#1c2a20;display:inline-block}
+.bar i:nth-child(1){background:#ff5f56}.bar i:nth-child(2){background:#ffbd2e}.bar i:nth-child(3){background:#27c93f}
+.bar span{margin-left:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.screen{padding:clamp(16px,3vw,30px)}
+.p{color:var(--g)}.p b{color:var(--c);font-weight:500}
+.cmd{margin:34px 0 12px;color:var(--ink)}
+.cmd:first-child{margin-top:0}
+.out{color:var(--ink)}
+.dim{color:var(--dim)}.g{color:var(--g)}.c{color:var(--c)}.a{color:var(--a)}
+#boot{min-height:8.5em;white-space:pre-wrap;color:var(--dim);font-size:14px}
+#boot .ok{color:var(--g)}
+.name{font-family:VT323,monospace;font-size:clamp(56px,13vw,124px);line-height:.9;color:var(--g);margin:18px 0 6px;text-shadow:0 0 18px rgba(51,255,102,.45);letter-spacing:.01em}
+.role{font-size:clamp(15px,2.2vw,19px);color:var(--ink);margin:0 0 6px;text-wrap:balance}
+.loc{color:var(--dim);margin:0;min-height:3.3em}
+.loc .prompt{color:var(--g)}
+.role.g{min-height:1.65em}
+.cursor{display:inline-block;width:.6em;height:1.1em;background:var(--g);vertical-align:-.2em;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.hero-cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
+.btn{font:inherit;font-size:15px;min-height:44px;padding:10px 18px;border-radius:4px;border:1px solid var(--g);background:var(--g);color:#000;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.btn.ghost{background:transparent;color:var(--g)}
+.btn:hover{box-shadow:0 0 16px rgba(51,255,102,.5)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);margin-top:26px}
+.stats div{background:var(--panel);padding:14px}
+.stats b{display:block;font-family:VT323,monospace;font-size:clamp(34px,5vw,46px);line-height:1;color:var(--g);font-weight:400}
+.stats span{font-size:13px;color:var(--dim)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.card{border:1px dashed var(--line);padding:16px;border-radius:4px;background:rgba(51,255,102,.02)}
+.card h3{margin:0 0 6px;font-size:16px;color:var(--g);font-weight:700}
+.card h3 small{color:var(--dim);font-weight:400;font-size:13px;margin-right:6px}
+.card p{margin:0 0 10px;font-size:14px}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tags span{font-size:13px;color:var(--c);border:1px solid #11404a;padding:1px 7px;border-radius:3px}
+.log{border-left:2px solid var(--g2);padding-left:16px}
+.log p{margin:0 0 6px}
+.log ul{margin:8px 0 0;padding:0;list-style:none}
+.log li{padding-left:1.6em;text-indent:-1.6em;margin-bottom:4px;font-size:14px}
+.log li::before{content:"[OK] ";color:var(--g)}
+.git{margin:0;padding:0;list-style:none}
+.git li{display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:12px;padding:8px 0;border-bottom:1px solid #0b2614}
+.git .y{color:var(--a)}
+.git em{font-style:normal;color:var(--dim);display:block;font-size:13px}
+.certs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 24px;margin:0;padding:0;list-style:none}
+.certs li{font-size:14px;padding:4px 0}
+.certs .done::before{content:"[✓] ";color:var(--g)}
+.certs .wip::before{content:"[…] ";color:var(--a)}
+.certs .wip{color:var(--a)}
+.contact{display:grid;grid-template-columns:7em minmax(0,1fr);gap:8px 12px;margin:0}
+.contact dt{color:var(--dim)}.contact dd{margin:0;overflow-wrap:anywhere}
+#copied{color:var(--g);margin-left:10px;font-size:13px}
+.shell{margin-top:34px;border-top:1px solid var(--line);padding-top:18px}
+.shell form{display:flex;align-items:center;gap:8px}
+.shell input{flex:1;background:transparent;border:0;color:var(--g);font:inherit;font-size:16px;min-height:44px;caret-color:var(--g)}
+.shell input:focus{outline:none}
+#sh-out{white-space:pre-wrap;font-size:14px;margin:0 0 8px}
+.hints{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.hints button{font:inherit;font-size:13px;background:transparent;color:var(--dim);border:1px solid var(--line);border-radius:3px;padding:6px 10px;min-height:36px;cursor:pointer}
+.hints button:hover{color:var(--g);border-color:var(--g2)}
+footer{color:var(--dim);font-size:13px;text-align:center;padding:24px 0 0}
+@media(max-width:700px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.grid,.certs{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:420px){.contact{grid-template-columns:minmax(0,1fr)}.contact dd{margin-bottom:8px}body{font-size:14px}}
+@media(prefers-reduced-motion:reduce){.cursor{animation:none}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="win">
+  <div class="bar"><i></i><i></i><i></i><span>diego@cloud: ~/services — ssh neuquen.ar</span></div>
+  <div class="screen">
+
+    <section id="inicio">
+      <div id="boot" aria-hidden="true"></div>
+      <div class="cmd"><span class="p">diego@cloud:<b>~</b>$</span> whoami</div>
+      <h1 class="name">Diego Campos</h1>
+      <p class="role">Hands-on Software Architect &amp; Engineering Manager · AWS Cloud</p>
+      <p class="role g" id="value-prop" style="font-size:clamp(14px,1.9vw,17px)" aria-label="I turn cloud complexity into measurable business outcomes.">I turn cloud complexity into measurable business outcomes.</p>
+      <p class="loc"><span class="prompt">&gt;</span> <span id="hero-type" aria-label="Architecture and engineering delivery that helps businesses scale faster, reduce risk and build stronger teams. Remote from Neuquén, serving the Americas and Europe."></span><span class="cursor"></span></p>
+      <div class="hero-cta">
+        <a class="btn" href="#contacto">./contact --now</a>
+        <a class="btn ghost" href="#servicios">ls services/</a>
+      </div>
+      <div class="stats">
+        <div><b>4M+</b><span>transactions in production</span></div>
+        <div><b>40+</b><span>engineers led</span></div>
+        <div><b>30–40%</b><span>less time on bench</span></div>
+        <div><b>10+</b><span>years in software</span></div>
+      </div>
+    </section>
+
+    <section id="servicios">
+      <div class="cmd"><span class="p">diego@cloud:<b>~</b>$</span> ls -l services/</div>
+      <div class="grid" id="svc"></div>
+    </section>
+
+    <section id="caso">
+      <div class="cmd"><span class="p">diego@cloud:<b>~</b>$</span> cat cases/coca-cola-andina.log</div>
+      <div class="log out">
+        <p class="g">Digital promotions platform · multi-tenant · multi-country across LATAM</p>
+        <p>I migrated a high-traffic platform from on-premise to AWS and redesigned it around microservices and events. It now processes over 4 million transactions across multiple tenants and countries in Latin America, with high availability under campaign peaks.</p>
+        <ul>
+          <li>End-to-end architecture, owning the technical decisions as lead</li>
+          <li>Event-driven workflows for promotions, validations and fraud detection, batch and near real-time</li>
+          <li>Terraform infrastructure and more reliable CI/CD pipelines</li>
+          <li>Load and stress testing with JMeter ahead of every peak</li>
+          <li>Incremental legacy modernization with zero production disruption</li>
+          <li>Mentored the engineers who maintain the platform today</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="stack">
+      <div class="cmd"><span class="p">diego@cloud:<b>~</b>$</span> cat stack.txt</div>
+      <div class="out tags" id="stk"></div>
+    </section>
+
+    <section id="trayectoria">
+      <div class="cmd"><span class="p">diego@cloud:<b>~</b>$</span> git log --oneline career</div>
+      <ul class="git out" id="git"></ul>
+    </section>
+
+    <section id="certificaciones">
+      <div class="cmd"><span class="p">diego@cloud:<b>~</b>$</span> certs --status</div>
+      <ul class="certs out">
+        <li class="wip">PMP® — exam in progress</li>
+        <li class="wip">AWS Solutions Architect – Associate — exam in progress</li>
+        <li class="done">AWS Certified Cloud Practitioner</li>
+        <li class="done">Architecting on AWS</li>
+        <li class="done">PMI Agile Certified Practitioner (PMI-ACP)®</li>
+        <li class="done">Information Systems Engineering — UTN</li>
+        <li class="done">University Diploma in Emotional Education for Personal Growth</li>
+      </ul>
+    </section>
+
+    <section id="contacto">
+      <div class="cmd"><span class="p">diego@cloud:<b>~</b>$</span> ./contact</div>
+      <div class="out">
+        <p>Got a system that won’t scale, a legacy platform to migrate, or a team that needs direction? Let’s talk about your project.</p>
+        <dl class="contact">
+          <dt>email</dt><dd><a href="mailto:diegocampos0909@gmail.com">diegocampos0909@gmail.com</a> <button class="hints-btn btn ghost" id="copy" type="button" style="min-height:36px;padding:4px 10px;font-size:13px;margin-left:6px">copy</button><span id="copied" role="status"></span></dd>
+          <dt>linkedin</dt><dd><a href="https://www.linkedin.com/in/diego-omar-campos" target="_blank" rel="noopener">linkedin.com/in/diego-omar-campos</a></dd>
+          <dt>clients</dt><dd>Americas &amp; Europe · fully remote from Neuquén, Argentina (UTC−3, overlaps with both)</dd>
+          <dt>languages</dt><dd>Spanish (native) · English (B2) · French (beginner)</dd>
+        </dl>
+      </div>
+    </section>
+
+    <section class="shell" aria-label="Interactive terminal">
+      <p class="dim" style="margin:0 0 8px">Try the terminal: type <span class="g">help</span>.</p>
+      <pre id="sh-out" aria-live="polite"></pre>
+      <form id="sh"><label for="sh-in" class="p">diego@cloud:<b>~</b>$</label><input id="sh-in" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="help"></form>
+      <div class="hints" id="hints"></div>
+    </section>
+
+  </div>
+</div>
+<footer>© Diego Campos · uptime: since 2015 · connection stays open until you close it</footer>
+</div>
+
+<script>
+{
+const SVC=[
+ ["cloud-architecture","Scalable cloud architecture","Design business-critical platforms for growth, resilience and predictable costs—built around your real operating constraints.",["AWS","Microservices","Serverless","Event-driven"]],
+ ["legacy-modernization","Low-risk legacy modernization","Move essential systems to the cloud in controlled stages, preserving continuity while unlocking speed and scalability.",["Migration","APIs","Strangler pattern","Async messaging"]],
+ ["delivery-platform","Infrastructure & delivery automation","Standardize environments, streamline releases and add confidence through reproducible infrastructure and production load testing.",["Terraform","CI/CD","Docker","JMeter"]],
+ ["technical-strategy","Architecture & technical strategy","Turn business priorities into a clear technology roadmap with practical trade-offs, architecture reviews and reference designs.",["DDD","CQRS","Event sourcing","Roadmaps"]],
+ ["engineering-leadership","Fractional engineering leadership","Strengthen delivery with team design, hiring and capacity planning, career paths and a measurable performance model.",["Team leadership","Staffing","Career paths","Coaching"]],
+ ["data-foundations","Database modernization & optimization","Prepare SQL and NoSQL data foundations for higher volume, faster queries and sustainable operations.",["Oracle PL/SQL","NoSQL","SQL tuning","Data modeling"]]
+];
+document.getElementById('svc').innerHTML=SVC.map(([f,t,d,tags])=>`<div class="card"><h3><small>-rwx</small>${t}</h3><p class="dim" style="font-size:13px;margin-bottom:4px">./${f}</p><p>${d}</p><div class="tags">${tags.map(x=>`<span>${x}</span>`).join('')}</div></div>`).join('');
+
+const STK=["AWS","Node.js","TypeScript","JavaScript","Python","Go","C# / .NET","Angular","Micro-frontends","Terraform","Docker","SQL","NoSQL","Oracle PL/SQL","JMeter","DDD","CQRS","Event Sourcing","Scrum / Agile"];
+document.getElementById('stk').innerHTML=STK.map(x=>`<span>${x}</span>`).join('');
+
+const GIT=[
+ ["2023","Engineering Manager — Avenga","30–40+ engineer org across Node.js, Python and Go; bench time cut by 30–40%."],
+ ["2021","Hands-on Software Architect — Coca-Cola Andina","Migrated the multi-tenant LATAM promotions platform to AWS; 4M+ transactions."],
+ ["2020","Software Engineer / Frontend Architect — Naranja X","Home banking in a regulated fintech; Angular micro-frontend architecture."],
+ ["2017","Full-Stack Developer & Team Lead — Córdoba Province Government Ministry","ASP.NET, .NET Core and Angular; mentored junior developers."],
+ ["2015","PL/SQL Developer — Claro Argentina","Oracle database design and SQL optimization."]
+];
+document.getElementById('git').innerHTML=GIT.map(([y,t,d])=>`<li><span class="y">${y}</span><span>${t}<em>${d}</em></span></li>`).join('');
+
+/* boot */
+const boot=document.getElementById('boot');
+const LINES=[["[  0.001] booting cloud-architecture kernel…",""],["[  0.214] mounting /aws/microservices","ok"],["[  0.388] loading event-driven.service","ok"],["[  0.512] terraform plan: 0 errors","ok"],["[  0.690] team: 40+ engineers online","ok"],["[  0.844] system ready.",""]];
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const fmt=([t,s])=>t+(s?'  <span class="ok">[ OK ]</span>':'');
+if(reduce){boot.innerHTML=LINES.map(fmt).join('\n')}
+else{let i=0,c=0,done=[];const tick=()=>{if(i>=LINES.length)return;const l=LINES[i][0];c+=3;if(c>=l.length){done.push(fmt(LINES[i]));i++;c=0;boot.innerHTML=done.join('\n');setTimeout(tick,120)}else{boot.innerHTML=done.concat(l.slice(0,c)).join('\n');setTimeout(tick,14)}};tick()}
+
+/* copy */
+const cp=document.getElementById('copy'),cpd=document.getElementById('copied');
+cp.addEventListener('click',async()=>{try{await navigator.clipboard.writeText('diegocampos0909@gmail.com');cpd.textContent='copied ✓'}catch(e){cpd.textContent='select and copy the text'}setTimeout(()=>cpd.textContent='',2500)});
+
+/* hero typewriter */
+const hero=document.getElementById('hero-type');
+const heroText='Architecture and engineering delivery that helps businesses scale faster, reduce risk and build stronger teams. Remote from Neuquén, serving the Americas and Europe.';
+if(reduce){hero.textContent=heroText}
+else{
+  let heroIndex=0;
+  const typeHero=()=>{
+    if(heroIndex>heroText.length)return;
+    hero.textContent=heroText.slice(0,heroIndex++);
+    setTimeout(typeHero,heroIndex<35?22:16);
+  };
+  setTimeout(typeHero,850);
+}
+
+/* shell */
+const out=document.getElementById('sh-out'),inp=document.getElementById('sh-in');
+const go=id=>{document.getElementById(id).scrollIntoView({behavior:reduce?'auto':'smooth'});return'→ opening '+id+'…'};
+const CMDS={
+ help:()=>'commands: services · case · stack · career · certs · contact · clear',
+ services:()=>SVC.map(s=>'  ./'+s[0]+'  — '+s[1]).join('\n'),
+ case:()=>go('caso'),stack:()=>STK.join(' · '),career:()=>go('trayectoria'),
+ certs:()=>'[…] PMP — in progress\n[…] AWS Solutions Architect – Associate — in progress\n[✓] AWS Cloud Practitioner · Architecting on AWS · PMI-ACP',
+ contact:()=>'email: diegocampos0909@gmail.com\nlinkedin: linkedin.com/in/diego-omar-campos',
+ whoami:()=>'Diego Campos — Hands-on Cloud Architect & Engineering Manager · AWS · clients in the Americas & Europe',
+ sudo:()=>'permission denied. For root access, email me: diegocampos0909@gmail.com'
+};
+const run=v=>{const k=v.trim().toLowerCase().split(/\s+/)[0];if(!k)return;if(k==='clear'){out.textContent='';return}
+ const r=CMDS[k]?CMDS[k]():'command not found: '+k+' — try "help"';
+ out.textContent=('$ '+v+'\n'+r+'\n\n'+out.textContent).slice(0,2000)};
+document.getElementById('sh').addEventListener('submit',e=>{e.preventDefault();run(inp.value);inp.value=''});
+document.getElementById('hints').innerHTML=['help','services','certs','contact','sudo'].map(h=>`<button type="button" data-c="${h}">${h}</button>`).join('');
+document.getElementById('hints').addEventListener('click',e=>{const b=e.target.closest('button');if(b)run(b.dataset.c)});
+}
+</script>
+</body>
+</html>
